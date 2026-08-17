@@ -1,0 +1,428 @@
+<meta charset="UTF-8">
+<title>もじかぞえノート</title>
+<style>
+  :root {
+    --paper: #FBF9F2;
+    --paper-raised: #FFFFFF;
+    --ink: #2E3440;
+    --ink-soft: #6B7280;
+    --ink-faint: #A4AAB4;
+    --line: #E4E0D2;
+    --grid-line: #CFE3C6;
+    --accent: #E0714A;
+    --accent-soft: #FBE3D6;
+    --accent-strong: #A8451F;
+    --good: #4C9A6A;
+    --good-soft: #E3F2E7;
+    --good-strong: #2E6B45;
+    --over: #C98A2E;
+    --over-soft: #F6E9D2;
+    --over-strong: #8C5C13;
+    --shadow: 0 1px 2px rgba(46,52,64,0.08);
+    --font-display: "Hiragino Maru Gothic ProN", "BIZ UDGothic", "Yu Gothic", sans-serif;
+    --font-body: "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #23241F;
+      --paper-raised: #2C2D27;
+      --ink: #EDEAE2;
+      --ink-soft: #B0AC9E;
+      --ink-faint: #757265;
+      --line: #423F37;
+      --grid-line: #3A4A38;
+      --accent: #EF9270;
+      --accent-soft: #4A2E22;
+      --accent-strong: #F5B69B;
+      --good: #7FC298;
+      --good-soft: #263A2D;
+      --good-strong: #A8DAB9;
+      --over: #E0B564;
+      --over-soft: #3F3420;
+      --over-strong: #F0CE8F;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #23241F;
+    --paper-raised: #2C2D27;
+    --ink: #EDEAE2;
+    --ink-soft: #B0AC9E;
+    --ink-faint: #757265;
+    --line: #423F37;
+    --grid-line: #3A4A38;
+    --accent: #EF9270;
+    --accent-soft: #4A2E22;
+    --accent-strong: #F5B69B;
+    --good: #7FC298;
+    --good-soft: #263A2D;
+    --good-strong: #A8DAB9;
+    --over: #E0B564;
+    --over-soft: #3F3420;
+    --over-strong: #F0CE8F;
+    --shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+  }
+  h1, h2 { font-family: var(--font-display); font-weight: 500; text-wrap: balance; margin: 0; }
+  p { margin: 0; }
+  button { font-family: var(--font-body); }
+  textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+
+  header.top { display: flex; flex-direction: column; gap: 4px; margin-bottom: 1.75rem; }
+  header.top h1 { font-size: 26px; letter-spacing: 0.02em; }
+  header.top p { font-size: 13.5px; color: var(--ink-soft); }
+
+  .counter-card {
+    background: var(--paper-raised);
+    border: 0.5px solid var(--line);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.25rem;
+  }
+  .counter-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .counter-row .num { font-family: var(--font-display); font-size: 40px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .counter-row .unit { font-size: 15px; color: var(--ink-soft); }
+  .counter-row .goal { margin-left: auto; font-size: 13px; color: var(--ink-faint); }
+
+  .bar-track {
+    position: relative;
+    height: 14px;
+    background: var(--paper);
+    border: 0.5px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 12px 0 10px;
+  }
+  .bar-zone {
+    position: absolute; top: 0; bottom: 0;
+    background: var(--good-soft);
+  }
+  .bar-fill {
+    position: absolute; top: 0; left: 0; bottom: 0;
+    border-radius: 8px;
+    transition: width 0.15s ease, background 0.2s ease;
+  }
+
+  .status-msg { font-size: 14px; min-height: 20px; }
+  .status-msg.under { color: var(--accent-strong); }
+  .status-msg.good { color: var(--good-strong); }
+  .status-msg.over { color: var(--over-strong); }
+
+  .voice-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 1.25rem;
+  }
+  .mic-btn {
+    flex-shrink: 0;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  }
+  .mic-btn:active { transform: scale(0.96); }
+  .mic-btn.listening {
+    background: var(--accent);
+    color: #fff;
+    animation: mic-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes mic-pulse {
+    0%, 100% { box-shadow: 0 0 0 6px var(--accent-soft); }
+    50% { box-shadow: 0 0 0 11px var(--accent-soft); }
+  }
+  .voice-status { font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
+  .voice-status.listening { color: var(--accent-strong); }
+  .voice-status.error { color: var(--over-strong); }
+  .voice-unsupported { font-size: 12.5px; color: var(--ink-faint); }
+
+  .writing-area {
+    position: relative;
+    background: var(--paper-raised);
+    border: 0.5px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 4px;
+  }
+  textarea {
+    width: 100%;
+    min-height: 46vh;
+    resize: vertical;
+    border: none;
+    outline: none;
+    background:
+      linear-gradient(var(--paper-raised) 27px, var(--grid-line) 28px) 0 0 / 100% 28px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 28px;
+    padding: 14px 16px 14px 16px;
+    border-radius: 14px;
+  }
+  textarea::placeholder { color: var(--ink-faint); }
+
+  .foot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 0.9rem;
+  }
+  .save-note { font-size: 12.5px; color: var(--ink-faint); }
+  .clear-btn {
+    background: var(--paper-raised);
+    border: 0.5px solid var(--line);
+    color: var(--ink-soft);
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .clear-btn:active { transform: scale(0.97); }
+
+  .note-box {
+    margin-top: 1.5rem;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    line-height: 1.7;
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>もじかぞえノート</h1>
+    <p>書きながら、文字数がわかる下書きノートです</p>
+  </header>
+
+  <div class="counter-card">
+    <div class="counter-row">
+      <span class="num" id="charCount">0</span>
+      <span class="unit">字</span>
+      <span class="goal">目安 1600〜2400字</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-zone" id="barZone"></div>
+      <div class="bar-fill" id="barFill"></div>
+    </div>
+    <p class="status-msg" id="statusMsg"></p>
+  </div>
+
+  <div class="voice-row" id="voiceRow">
+    <button class="mic-btn" id="micBtn" aria-label="おして話す" type="button">🎤</button>
+    <p class="voice-status" id="voiceStatus">おしている間、話した内容が入力されます</p>
+  </div>
+
+  <div class="writing-area">
+    <textarea id="draft" placeholder="ここに作文を書いてね。&#10;書いた内容は、このパソコンに自動で保存されます。" spellcheck="false"></textarea>
+  </div>
+
+  <div class="foot-row">
+    <p class="save-note" id="saveNote">自動保存されます</p>
+    <button class="clear-btn" id="clearBtn">ぜんぶ消す</button>
+  </div>
+
+  <p class="note-box">文字数は、書いた文字だけを数えています(改行キーは文字数にふくみません)。</p>
+</div>
+
+<script>
+  var GOAL_MIN = 1600, GOAL_MAX = 2400, SCALE_MAX = 2800;
+  var STORAGE_KEY = 'mojikazoe-draft-v1';
+
+  var textarea = document.getElementById('draft');
+  var charCountEl = document.getElementById('charCount');
+  var barFillEl = document.getElementById('barFill');
+  var barZoneEl = document.getElementById('barZone');
+  var statusMsgEl = document.getElementById('statusMsg');
+  var saveNoteEl = document.getElementById('saveNote');
+  var clearBtn = document.getElementById('clearBtn');
+
+  function countChars(text) {
+    return text.split('\n').join('').length;
+  }
+
+  function update() {
+    var text = textarea.value;
+    var count = countChars(text);
+    charCountEl.textContent = count.toLocaleString('ja-JP');
+
+    var fillPct = Math.min(count, SCALE_MAX) / SCALE_MAX * 100;
+    barFillEl.style.width = fillPct + '%';
+
+    var zoneLeft = GOAL_MIN / SCALE_MAX * 100;
+    var zoneWidth = (GOAL_MAX - GOAL_MIN) / SCALE_MAX * 100;
+    barZoneEl.style.left = zoneLeft + '%';
+    barZoneEl.style.width = zoneWidth + '%';
+
+    statusMsgEl.className = 'status-msg';
+    if (count === 0) {
+      statusMsgEl.textContent = 'まずは書きはじめてみよう';
+      statusMsgEl.classList.add('under');
+      barFillEl.style.background = 'var(--accent)';
+    } else if (count < GOAL_MIN) {
+      statusMsgEl.textContent = 'あと ' + (GOAL_MIN - count).toLocaleString('ja-JP') + ' 字くらいで、目安の字数になります';
+      statusMsgEl.classList.add('under');
+      barFillEl.style.background = 'var(--accent)';
+    } else if (count <= GOAL_MAX) {
+      statusMsgEl.textContent = 'ちょうどいい字数です';
+      statusMsgEl.classList.add('good');
+      barFillEl.style.background = 'var(--good)';
+    } else {
+      statusMsgEl.textContent = '少し多めです。あと ' + (count - GOAL_MAX).toLocaleString('ja-JP') + ' 字くらい減らせると、ぴったりです';
+      statusMsgEl.classList.add('over');
+      barFillEl.style.background = 'var(--over)';
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, textarea.value);
+      saveNoteEl.textContent = '自動保存されました';
+    } catch (e) {
+      saveNoteEl.textContent = 'この端末には保存できませんでした';
+    }
+  }
+
+  var saveTimer = null;
+  function onInput() {
+    update();
+    saveNoteEl.textContent = '保存中…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 400);
+  }
+
+  function restore() {
+    try {
+      var saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) textarea.value = saved;
+    } catch (e) {}
+  }
+
+  clearBtn.addEventListener('click', function () {
+    if (textarea.value.length === 0) return;
+    var ok = window.confirm('ぜんぶ消してもいい？ この操作は元にもどせません。');
+    if (!ok) return;
+    textarea.value = '';
+    save();
+    update();
+    textarea.focus();
+  });
+
+  textarea.addEventListener('input', onInput);
+  restore();
+  update();
+
+  function insertAtCursor(text) {
+    var start = textarea.selectionStart;
+    var end = textarea.selectionEnd;
+    var before = textarea.value.slice(0, start);
+    var after = textarea.value.slice(end);
+    textarea.value = before + text + after;
+    var newPos = start + text.length;
+    textarea.selectionStart = textarea.selectionEnd = newPos;
+    textarea.focus();
+    onInput();
+  }
+
+  var SpeechRecognitionImpl = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var micBtn = document.getElementById('micBtn');
+  var voiceStatusEl = document.getElementById('voiceStatus');
+  var voiceRowEl = document.getElementById('voiceRow');
+
+  var isIOS = /iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  if (!SpeechRecognitionImpl) {
+    if (isIOS) {
+      voiceRowEl.innerHTML = '<p class="voice-unsupported">iPhoneでは、文字を打つ場所をタップしてキーボードを出し、キーボードのマイクマークを押すと音声入力できます</p>';
+    } else {
+      voiceRowEl.innerHTML = '<p class="voice-unsupported">このブラウザでは音声入力が使えません(Chromeでお試しください)</p>';
+    }
+  } else {
+    var recognition = new SpeechRecognitionImpl();
+    recognition.lang = 'ja-JP';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    var isListening = false;
+    var sessionText = '';
+
+    recognition.onresult = function (event) {
+      var finalText = '';
+      for (var i = 0; i < event.results.length; i++) {
+        if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
+      }
+      sessionText = finalText;
+    };
+
+    recognition.onerror = function (event) {
+      isListening = false;
+      micBtn.classList.remove('listening');
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        voiceStatusEl.textContent = 'マイクの使用が許可されていません。ブラウザの設定を確認してください';
+      } else if (event.error === 'no-speech') {
+        voiceStatusEl.textContent = '聞き取れませんでした。もう一度お試しください';
+      } else {
+        voiceStatusEl.textContent = 'うまく聞き取れませんでした。もう一度お試しください';
+      }
+      voiceStatusEl.className = 'voice-status error';
+    };
+
+    recognition.onend = function () {
+      isListening = false;
+      micBtn.classList.remove('listening');
+      if (sessionText) {
+        insertAtCursor(sessionText);
+        sessionText = '';
+      }
+      if (voiceStatusEl.className.indexOf('error') === -1) {
+        voiceStatusEl.textContent = 'おしている間、話した内容が入力されます';
+        voiceStatusEl.className = 'voice-status';
+      }
+    };
+
+    function startListening(e) {
+      if (e) e.preventDefault();
+      if (isListening) return;
+      sessionText = '';
+      try {
+        recognition.start();
+        isListening = true;
+        micBtn.classList.add('listening');
+        voiceStatusEl.textContent = 'きいています…';
+        voiceStatusEl.className = 'voice-status listening';
+      } catch (err) {}
+    }
+
+    function stopListening(e) {
+      if (e) e.preventDefault();
+      if (!isListening) return;
+      recognition.stop();
+    }
+
+    micBtn.addEventListener('mousedown', startListening);
+    micBtn.addEventListener('mouseup', stopListening);
+    micBtn.addEventListener('mouseleave', function () { if (isListening) stopListening(); });
+    micBtn.addEventListener('touchstart', startListening);
+    micBtn.addEventListener('touchend', stopListening);
+    micBtn.addEventListener('touchcancel', function () { if (isListening) stopListening(); });
+  }
+</script>
