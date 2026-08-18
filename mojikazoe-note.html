@@ -92,7 +92,17 @@
   .counter-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
   .counter-row .num { font-family: var(--font-display); font-size: 40px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .counter-row .unit { font-size: 15px; color: var(--ink-soft); }
-  .counter-row .goal { margin-left: auto; font-size: 13px; color: var(--ink-faint); }
+  .counter-row .goal { margin-left: auto; font-size: 13px; color: var(--ink-faint); display: flex; align-items: center; gap: 4px; }
+  .goal-select {
+    font: inherit;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border: 0.5px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+  .goal-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .bar-track {
     position: relative;
@@ -219,7 +229,12 @@
     <div class="counter-row">
       <span class="num" id="charCount">0</span>
       <span class="unit">字</span>
-      <span class="goal">目安 1600〜2400字</span>
+      <span class="goal">
+        目安
+        <select id="goalMinSelect" class="goal-select" aria-label="目安の下限"></select>
+        〜
+        <select id="goalMaxSelect" class="goal-select" aria-label="目安の上限"></select>
+      </span>
     </div>
     <div class="bar-track">
       <div class="bar-zone" id="barZone"></div>
@@ -246,8 +261,11 @@
 </div>
 
 <script>
-  var GOAL_MIN = 1600, GOAL_MAX = 2400, SCALE_MAX = 2800;
+  var SHEET_CHARS = 400;
+  var SHEET_MAX_COUNT = 6;
+  var GOAL_MIN = 1600, GOAL_MAX = 2400;
   var STORAGE_KEY = 'mojikazoe-draft-v1';
+  var GOAL_STORAGE_KEY = 'mojikazoe-goal-v1';
 
   var textarea = document.getElementById('draft');
   var charCountEl = document.getElementById('charCount');
@@ -256,6 +274,8 @@
   var statusMsgEl = document.getElementById('statusMsg');
   var saveNoteEl = document.getElementById('saveNote');
   var clearBtn = document.getElementById('clearBtn');
+  var goalMinSelect = document.getElementById('goalMinSelect');
+  var goalMaxSelect = document.getElementById('goalMaxSelect');
 
   function countChars(text) {
     return text.split('\n').join('').length;
@@ -266,6 +286,7 @@
     var count = countChars(text);
     charCountEl.textContent = count.toLocaleString('ja-JP');
 
+    var SCALE_MAX = GOAL_MAX + SHEET_CHARS;
     var fillPct = Math.min(count, SCALE_MAX) / SCALE_MAX * 100;
     barFillEl.style.width = fillPct + '%';
 
@@ -327,6 +348,55 @@
     update();
     textarea.focus();
   });
+
+  function populateGoalSelects() {
+    var html = '';
+    for (var i = 1; i <= SHEET_MAX_COUNT; i++) {
+      var chars = i * SHEET_CHARS;
+      html += '<option value="' + chars + '">' + i + '枚(' + chars.toLocaleString('ja-JP') + '字)</option>';
+    }
+    goalMinSelect.innerHTML = html;
+    goalMaxSelect.innerHTML = html;
+  }
+
+  function loadGoal() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(GOAL_STORAGE_KEY));
+      if (saved && saved.min > 0 && saved.max > 0) {
+        GOAL_MIN = saved.min;
+        GOAL_MAX = saved.max;
+      }
+    } catch (e) {}
+  }
+
+  function saveGoal() {
+    try {
+      localStorage.setItem(GOAL_STORAGE_KEY, JSON.stringify({ min: GOAL_MIN, max: GOAL_MAX }));
+    } catch (e) {}
+  }
+
+  function onGoalChange() {
+    var newMin = parseInt(goalMinSelect.value, 10);
+    var newMax = parseInt(goalMaxSelect.value, 10);
+    if (newMin > newMax) {
+      var tmp = newMin;
+      newMin = newMax;
+      newMax = tmp;
+    }
+    GOAL_MIN = newMin;
+    GOAL_MAX = newMax;
+    goalMinSelect.value = GOAL_MIN;
+    goalMaxSelect.value = GOAL_MAX;
+    saveGoal();
+    update();
+  }
+
+  populateGoalSelects();
+  loadGoal();
+  goalMinSelect.value = GOAL_MIN;
+  goalMaxSelect.value = GOAL_MAX;
+  goalMinSelect.addEventListener('change', onGoalChange);
+  goalMaxSelect.addEventListener('change', onGoalChange);
 
   textarea.addEventListener('input', onInput);
   restore();
